@@ -9,6 +9,7 @@ python3 --version
 python3 -m unittest
 python3 -m service actions
 python3 -m service --db state/demo.sqlite3 demo
+python3 -m service --db state/handover-demo.sqlite3 demo --scenario fixtures/handover-demo.json
 python3 -m service --db state/demo.sqlite3 audit
 python3 -m service --db state/demo.sqlite3 snapshot state/demo-backup.sqlite3
 python3 -m service inspect-snapshot state/demo-backup.sqlite3
@@ -45,6 +46,8 @@ service/             业务服务包
     audiences.py       Maintain current audience profiles with sponsor and channel constraints.
     decisions.py       Use structured domain evidence and preserve exact quoted provenance.
     desk.py            Capture follow-up questions and enforce reviewed handoff state transitions.
+    handover.py        Review issued copies for recipient-scoped handover, destinations and readback.
+    handoff.py         Handover naming façade re-exporting the handover operations.
     index.py           Retrieve snapshot-local evidence and produce extractive, reader-bound proofs.
     releases.py        Stage immutable source snapshots and cut over atomically to a reviewed edition.
     workflow.py        Wire each guide's actions through the same transactional operator interface.
@@ -63,4 +66,5 @@ Makefile             test、demo 和 run 快捷命令
 
 - [HTTP 接口](docs/API.md)与[HTTP 示例请求](examples/actions.http)
 - [端到端演示](docs/SCENARIO.md)
+- [副本移交复核](docs/HANDOVER.md)
 - [备份与恢复](docs/OPERATIONS.md)

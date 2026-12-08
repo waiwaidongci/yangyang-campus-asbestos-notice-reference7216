@@ -1,0 +1,248 @@
+[
+  {
+    "action": "open-evidence-shelf",
+    "data": {"shelf": "handover-room", "clock": 10},
+    "expect": {"clock": 10}
+  },
+  {
+    "action": "register-audience",
+    "data": {
+      "shelf": "handover-room",
+      "actor": "guide-lin",
+      "expected_epoch": 0,
+      "expires": 300,
+      "role": "editor",
+      "channels": ["public-notice"],
+      "scopes": ["published", "campus-archive"],
+      "sponsor": "none"
+    },
+    "expect": {"epoch": 1, "changed": true}
+  },
+  {
+    "action": "stage-campus-public-notices",
+    "data": {
+      "shelf": "handover-room",
+      "edition": "handover-morning",
+      "expected_generation": 0,
+      "rows": [
+        {
+          "operation": "upsert",
+          "scope": "published",
+          "starts": 10,
+          "until": 100,
+          "document": "ho-b28-public",
+          "record": {
+            "heading": "北园连廊第 28 号公开告示（公众版）",
+            "quotation": "松岚北园 206 连廊自 650 小时起停止公众通行，公告窗口到 702 小时。",
+            "campus": "songlan",
+            "building": "north-learning",
+            "aliases": ["北园 学习楼", "北园 教学楼"],
+            "zone_id": "ho-hall-206",
+            "zones": ["连廊 206", "206 corridor"],
+            "window": [650, 702],
+            "kind": "announcement",
+            "notice_number": 28
+          }
+        },
+        {
+          "operation": "upsert",
+          "scope": "campus-archive",
+          "starts": 10,
+          "until": 100,
+          "document": "ho-b28-archive",
+          "record": {
+            "heading": "北园连廊第 28 号公开告示（档案留存版）",
+            "quotation": "档案留存原文：206 连廊停用登记副本含内部归档备注 ARCHIVE-ONLY-SECRET，随第 28 号编号一并封存。",
+            "campus": "songlan",
+            "building": "north-learning",
+            "aliases": ["北园 学习楼", "北园 教学楼"],
+            "zone_id": "ho-hall-206",
+            "zones": ["连廊 206", "档案留存 206"],
+            "window": [650, 702],
+            "kind": "announcement",
+            "notice_number": 28
+          }
+        },
+        {
+          "operation": "upsert",
+          "scope": "published",
+          "starts": 10,
+          "until": 100,
+          "document": "ho-b32",
+          "record": {
+            "heading": "203 连廊引导说明（第 32 号）",
+            "quotation": "203 连廊告示单独编号第 32 号，与 206 连廊分开登载，窗口同为 650 至 702 小时。",
+            "campus": "songlan",
+            "building": "north-learning",
+            "aliases": ["北园 学习楼", "北园 教学楼"],
+            "zone_id": "ho-hall-203",
+            "zones": ["连廊 203"],
+            "window": [650, 702],
+            "kind": "announcement",
+            "notice_number": 32
+          }
+        }
+      ]
+    },
+    "expect": {"accepted": 3}
+  },
+  {
+    "action": "publish-campus-notice-edition",
+    "data": {"shelf": "handover-room", "edition": "handover-morning", "expected_generation": 0},
+    "expect": {"generation": 1, "changed": true}
+  },
+  {
+    "action": "open-campus-notice-file",
+    "data": {
+      "shelf": "handover-room",
+      "actor": "guide-lin",
+      "channel": "public-notice",
+      "file": "ho-file-28",
+      "query": {
+        "words": "北园 连廊 公告",
+        "campus": "songlan",
+        "building_hint": "北园 学习楼",
+        "zone_hint": "连廊 206",
+        "visit_hour": 670
+      }
+    },
+    "expect": {"turn": 1}
+  },
+  {
+    "action": "prepare-evidence-copy",
+    "data": {"file": "ho-file-28", "actor": "guide-lin", "turn": 1, "copy": "ho-copy-28"},
+    "expect": {"status": "pending"}
+  },
+  {
+    "action": "issue-evidence-copy",
+    "data": {"file": "ho-file-28", "actor": "guide-lin", "copy": "ho-copy-28"},
+    "expect": {"status": "issued", "edition": "handover-morning"}
+  },
+  {
+    "action": "open-campus-notice-file",
+    "data": {
+      "shelf": "handover-room",
+      "actor": "guide-lin",
+      "channel": "public-notice",
+      "file": "ho-file-32",
+      "query": {
+        "words": "北园 连廊 引导",
+        "campus": "songlan",
+        "building_hint": "北园 学习楼",
+        "zone_hint": "连廊 203",
+        "visit_hour": 670
+      }
+    },
+    "expect": {"turn": 1}
+  },
+  {
+    "action": "prepare-evidence-copy",
+    "data": {"file": "ho-file-32", "actor": "guide-lin", "turn": 1, "copy": "ho-copy-32"},
+    "expect": {"status": "pending"}
+  },
+  {
+    "action": "issue-evidence-copy",
+    "data": {"file": "ho-file-32", "actor": "guide-lin", "copy": "ho-copy-32"},
+    "expect": {"status": "issued", "edition": "handover-morning"}
+  },
+  {
+    "action": "revoke-audience",
+    "data": {"shelf": "handover-room", "actor": "guide-lin", "expected_epoch": 1},
+    "expect": {"epoch": 2}
+  },
+  {
+    "action": "read-current-evidence",
+    "data": {"file": "ho-file-28", "actor": "guide-lin", "turn": 1},
+    "error": 403
+  },
+  {
+    "action": "register-audience",
+    "data": {
+      "shelf": "handover-room",
+      "actor": "archivist-chen",
+      "expected_epoch": 0,
+      "expires": 300,
+      "role": "coordinator",
+      "channels": ["public-notice"],
+      "scopes": ["published"],
+      "sponsor": "none"
+    },
+    "expect": {"epoch": 1}
+  },
+  {
+    "action": "review-copy-handover",
+    "data": {
+      "shelf": "handover-room",
+      "handover": "ho-handover-001",
+      "receiver": "archivist-chen",
+      "channel": "public-notice",
+      "copies": ["ho-copy-28", "ho-copy-32"]
+    },
+    "expect": {
+      "handover_id": "ho-handover-001",
+      "replayed": false,
+      "total": 2,
+      "transferred": 1,
+      "blocked": 1,
+      "ready": false
+    }
+  },
+  {
+    "action": "review-copy-handover",
+    "data": {
+      "shelf": "handover-room",
+      "handover": "ho-handover-001",
+      "receiver": "archivist-chen",
+      "channel": "public-notice",
+      "copies": ["ho-copy-28", "ho-copy-32"]
+    },
+    "expect": {"replayed": true, "total": 2, "blocked": 1}
+  },
+  {
+    "action": "read-copy-handover",
+    "data": {"shelf": "handover-room", "handover": "ho-handover-001"},
+    "expect": {"handover_id": "ho-handover-001", "total": 2, "blocked": 1, "transferred": 1}
+  },
+  {
+    "action": "locate-copy-handover",
+    "data": {"shelf": "handover-room", "edition": "handover-morning", "notice_number": 28},
+    "expect": {"matches": 1}
+  },
+  {
+    "action": "locate-copy-handover",
+    "data": {"shelf": "handover-room", "edition": "handover-morning", "notice_number": 32},
+    "expect": {"matches": 1}
+  },
+  {
+    "action": "read-copy-handover",
+    "data": {"shelf": "handover-room", "copy": "ho-copy-32"},
+    "expect": {"outcome": "transferred", "original_notice": 32, "destination": "archivist-chen"}
+  },
+  {
+    "action": "review-copy-handover",
+    "data": {
+      "shelf": "handover-room",
+      "handover": "ho-handover-001",
+      "receiver": "archivist-chen",
+      "channel": "public-notice",
+      "copies": ["ho-copy-32"]
+    },
+    "error": 409
+  },
+  {
+    "action": "review-copy-handover",
+    "data": {
+      "shelf": "handover-room",
+      "handover": "ho-handover-missing",
+      "receiver": "archivist-chen",
+      "channel": "public-notice",
+      "copies": ["ho-copy-does-not-exist"]
+    },
+    "error": 404
+  },
+  {
+    "action": "list-copy-handovers",
+    "data": {"shelf": "handover-room"},
+    "expect": {"count": 1}
+  }
+]

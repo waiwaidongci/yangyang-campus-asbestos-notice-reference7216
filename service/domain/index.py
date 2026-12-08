@@ -41,18 +41,22 @@ def write(db, shelf, document, digest, payload):
                    ((shelf, document, digest, term, value) for term, value in sorted(vector(payload).items())))
 
 
-def _documents(db, shelf):
+def _documents_edition(db, shelf_id, edition, clock):
     return db.execute("""SELECT d.* FROM edition_contents c JOIN document_revisions d
                          ON d.shelf=c.shelf AND d.document=c.document AND d.digest=c.digest
                          WHERE c.shelf=? AND c.edition=? AND d.starts<=? AND d.until>?
-                         ORDER BY c.document""", (shelf["id"], shelf["active"], shelf["clock"], shelf["clock"]))
+                         ORDER BY c.document""", (shelf_id, edition, clock, clock))
 
 
-def _lexical_scores(db, shelf, candidates, query_text):
+def _documents(db, shelf):
+    return _documents_edition(db, shelf["id"], shelf["active"], shelf["clock"])
+
+
+def _lexical_scores(db, shelf_id, edition, candidates, query_text):
     terms = sorted(set(words(query_text)))
     if not terms or not candidates:
         return {}
-    params = (shelf["id"], shelf["active"], *terms)
+    params = (shelf_id, edition, *terms)
     marks = ",".join("?" for _ in terms)
     results = db.execute(f"""SELECT t.document,t.term,t.weight FROM edition_contents c JOIN document_terms t
         ON t.shelf=c.shelf AND t.document=c.document AND t.digest=c.digest
@@ -66,12 +70,12 @@ def _lexical_scores(db, shelf, candidates, query_text):
     return {key: round(value, 8) for key, value in result.items()}
 
 
-def candidates(db, shelf, reader, query):
+def candidates_edition(db, shelf_id, edition, clock, reader, query):
     visible, redacted = [], False
     scored = []
-    for row in _documents(db, shelf):
+    for row in _documents_edition(db, shelf_id, edition, clock):
         record = dict(row) | {"payload": json.loads(row["record"])}
-        weight = decisions.relevance(query, record["payload"], shelf["clock"])
+        weight = decisions.relevance(query, record["payload"], clock)
         if weight is not None:
             scored.append((weight, record))
     for weight, record in decisions.narrow(scored):
@@ -79,16 +83,28 @@ def candidates(db, shelf, reader, query):
             redacted = True
             continue
         visible.append((weight, record))
-    lexical = _lexical_scores(db, shelf, visible, query["words"])
+    lexical = _lexical_scores(db, shelf_id, edition, visible, query["words"])
     visible.sort(key=lambda item: (-item[0], -lexical.get(item[1]["document"], 0), item[1]["document"]))
     return visible, redacted, lexical
 
 
-def citation(record, shelf, reader, channel):
-    fields = {"document": record["document"], "edition": shelf["active"], "revision": record["digest"],
-              "heading": record["payload"]["heading"], "quotation": record["payload"]["quotation"]}
-    return fields | {"reference": payload_hash(fields | {"shelf": shelf["id"], "actor": reader.actor,
+def candidates(db, shelf, reader, query):
+    return candidates_edition(db, shelf["id"], shelf["active"], shelf["clock"], reader, query)
+
+
+def citation_fields(record, edition):
+    return {"document": record["document"], "edition": edition, "revision": record["digest"],
+            "heading": record["payload"]["heading"], "quotation": record["payload"]["quotation"]}
+
+
+def citation_for(record, shelf_id, edition, reader, channel):
+    fields = citation_fields(record, edition)
+    return fields | {"reference": payload_hash(fields | {"shelf": shelf_id, "actor": reader.actor,
                                                           "epoch": reader.epoch, "channel": channel})}
+
+
+def citation(record, shelf, reader, channel):
+    return citation_for(record, shelf["id"], shelf["active"], reader, channel)
 
 
 def normalize(raw):
@@ -97,17 +113,22 @@ def normalize(raw):
             "channel": releases.key(raw["channel"]), "query": decisions.query(raw["query"])}
 
 
+def answer_core(db, shelf, edition, generation, reader, request, clock):
+    """Run the deterministic answer pipeline against one pinned edition slice."""
+    visible, excluded, _ = candidates_edition(db, shelf["id"], edition, clock, reader, request["query"])
+    decision, references = decisions.compile_answer(request["query"], visible, reader, request["channel"],
+                                                    excluded, clock)
+    citations = [citation_for(record, shelf["id"], edition, reader, request["channel"]) for record in references]
+    core = {"edition": edition, "generation": generation, "profile_epoch": reader.epoch,
+            "query": request["query"], "channel": request["channel"], "decision": decision, "citations": citations}
+    return core | {"clock": clock, "proof": payload_hash(core)}
+
+
 def answer(db, raw):
     request = normalize(raw)
     shelf = releases.head(db, request["shelf"])
     reader = audiences.require(db, shelf, request["actor"], request["channel"])
-    visible, excluded, _ = candidates(db, shelf, reader, request["query"])
-    decision, references = decisions.compile_answer(request["query"], visible, reader, request["channel"],
-                                                    excluded, shelf["clock"])
-    citations = [citation(record, shelf, reader, request["channel"]) for record in references]
-    core = {"edition": shelf["active"], "generation": shelf["generation"], "profile_epoch": reader.epoch,
-            "query": request["query"], "channel": request["channel"], "decision": decision, "citations": citations}
-    return core | {"clock": shelf["clock"], "proof": payload_hash(core)}
+    return answer_core(db, shelf, shelf["active"], shelf["generation"], reader, request, shelf["clock"])
 
 
 def verify(db, data):

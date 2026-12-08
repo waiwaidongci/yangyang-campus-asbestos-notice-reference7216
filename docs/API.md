@@ -13,3 +13,7 @@ POST 请求使用 application/json 和固定 Content-Length，最多 256 KiB。�
 
 只有明确声明可重放的动作才使用 Idempotency-Key。业务读取始终重新读取状态或权限。
 审计接口只返回动作、时间和输入摘要。
+
+副本移交复核动作 `review-copy-handover`、`read-copy-handover`、`locate-copy-handover`
+的字段、隔离规则与幂等约定见[副本移交复核](HANDOVER.md)；移交单以请求内 `handover` 键做
+业务幂等，同一键同内容重试只回放原处置结果。

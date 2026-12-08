@@ -93,6 +93,18 @@ def require(db, shelf, actor, channel=None):
                   channels, latest["sponsor"], latest["expires"])
 
 
+def reader_at(db, shelf_id, actor, epoch):
+    """Rebuild the immutable reader profile as it existed at one applied epoch."""
+    actor = releases.key(actor)
+    epoch = releases.integer(epoch, 1)
+    row = db.execute("SELECT * FROM reader_profiles WHERE shelf=? AND actor=? AND epoch=?",
+                     (shelf_id, actor, epoch)).fetchone()
+    if row is None:
+        return None
+    return Reader(shelf_id, actor, row["epoch"], row["role"], frozenset(json.loads(row["scopes"])),
+                  frozenset(json.loads(row["channels"])), row["sponsor"], row["expires"])
+
+
 def inspect(db, data):
     releases.fields(data, ("shelf", "actor"))
     shelf = releases.head(db, data["shelf"])

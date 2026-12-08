@@ -260,3 +260,55 @@ Content-Type: application/json
     "visit_hour": 670
   }
 }
+
+###
+
+# 7. 移交复核：导览员下午停用后，档案员按当前同渠道范围复核已签发副本
+# 前置：先用 fixtures/handover-demo.json 的步骤完成上午签发与接收人授权。
+POST {{base}}/v1/actions/review-copy-handover
+Content-Type: application/json
+
+{
+  "shelf": "handover-room",
+  "handover": "ho-handover-001",
+  "receiver": "archivist-chen",
+  "channel": "public-notice",
+  "copies": ["ho-copy-28", "ho-copy-32"]
+}
+
+###
+
+# 8. 同一移交重试：使用相同 handover 键与内容，返回 replayed=true，不新增处置单
+POST {{base}}/v1/actions/review-copy-handover
+Content-Type: application/json
+
+{
+  "shelf": "handover-room",
+  "handover": "ho-handover-001",
+  "receiver": "archivist-chen",
+  "channel": "public-notice",
+  "copies": ["ho-copy-28", "ho-copy-32"]
+}
+
+###
+
+# 9. 按原签发版本与原公告编号回查去向与复核结果
+POST {{base}}/v1/actions/locate-copy-handover
+Content-Type: application/json
+
+{
+  "shelf": "handover-room",
+  "edition": "handover-morning",
+  "notice_number": 28
+}
+
+###
+
+# 10. 按移交单号回读整单
+POST {{base}}/v1/actions/read-copy-handover
+Content-Type: application/json
+
+{
+  "shelf": "handover-room",
+  "handover": "ho-handover-001"
+}
